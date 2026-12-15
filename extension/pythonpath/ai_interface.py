@@ -21,6 +21,11 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
+class ReusableTCPServer(socketserver.TCPServer):
+    """TCPServer that sets SO_REUSEADDR before binding, so restarts don't fail"""
+    allow_reuse_address = True
+
+
 class MCPRequestHandler(BaseHTTPRequestHandler):
     """HTTP request handler for MCP API"""
     
@@ -84,11 +89,6 @@ class MCPRequestHandler(BaseHTTPRequestHandler):
             logger.error(f"Error handling POST request: {e}")
             self._send_response(500, {"error": str(e)})
     
-    def do_OPTIONS(self):
-        """Handle OPTIONS requests for CORS"""
-        self._send_cors_headers()
-        self.end_headers()
-    
     def _handle_tool_execution(self, tool_name: str, parameters: Dict[str, Any]):
         """Handle tool execution requests"""
         try:
@@ -124,20 +124,13 @@ class MCPRequestHandler(BaseHTTPRequestHandler):
         }
     
     def _send_response(self, status_code: int, data: Dict[str, Any]):
-        """Send JSON response with CORS headers"""
+        """Send JSON response"""
         self.send_response(status_code)
-        self._send_cors_headers()
         self.send_header('Content-Type', 'application/json')
         self.end_headers()
         
         response = json.dumps(data, indent=2)
         self.wfile.write(response.encode('utf-8'))
-    
-    def _send_cors_headers(self):
-        """Send CORS headers"""
-        self.send_header('Access-Control-Allow-Origin', '*')
-        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization')
     
     def log_message(self, format, *args):
         """Override to use our logger"""
@@ -170,8 +163,8 @@ class AIInterface:
                 return
 
             # Create HTTP server (without context manager so it stays alive)
-            self.server = socketserver.TCPServer(("", self.port), MCPRequestHandler)
-            self.server.allow_reuse_address = True
+            # Bind to the configured host only (default: localhost), not all interfaces
+            self.server = ReusableTCPServer((self.host, self.port), MCPRequestHandler)
             self.running = True
 
             logger.info(f"Started MCP HTTP server on {self.host}:{self.port}")
