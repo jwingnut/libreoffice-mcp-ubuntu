@@ -1,3 +1,14 @@
+Version 1.1.0
+
+- Fix: menu commands (Start/Stop/Restart/Status) now work. LibreOffice
+  calls XJobExecutor.trigger() for service: URLs, which was missing.
+- Security: HTTP API binds to localhost only (was: all interfaces) and
+  no longer sends CORS headers.
+- Fix: Stop -> Start no longer fails with "Address already in use".
+- New: server starts automatically when LibreOffice opens. Set
+  LIBREOFFICE_MCP_NO_AUTOSTART=1 to disable.
+- New: "Show Server Status" opens a dialog instead of only logging.
+
 Version 1.0.0 - Initial Release
 
 - Embedded MCP server functionality within LibreOffice
