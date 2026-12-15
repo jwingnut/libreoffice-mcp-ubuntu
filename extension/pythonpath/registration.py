@@ -14,6 +14,7 @@ import os
 from com.sun.star.lang import XServiceInfo
 from com.sun.star.frame import XDispatchProvider, XDispatch
 from com.sun.star.lang import XInitialization
+from com.sun.star.task import XJobExecutor
 
 # Add the pythonpath directory to sys.path for imports
 _this_dir = os.path.dirname(__file__)
@@ -80,7 +81,7 @@ def _stop_server():
             logger.error(traceback.format_exc())
 
 
-class MCPProtocolHandler(unohelper.Base, XServiceInfo, XDispatchProvider, XDispatch, XInitialization):
+class MCPProtocolHandler(unohelper.Base, XServiceInfo, XDispatchProvider, XDispatch, XInitialization, XJobExecutor):
     """Protocol handler for MCP extension menu commands"""
 
     def __init__(self, ctx):
@@ -139,6 +140,29 @@ class MCPProtocolHandler(unohelper.Base, XServiceInfo, XDispatchProvider, XDispa
 
         except Exception as e:
             logger.error(f"Error in dispatch: {e}")
+            logger.error(traceback.format_exc())
+
+    # XJobExecutor - LibreOffice's built-in "service:" handler calls trigger()
+    # instead of dispatch(), so menu commands arrive here.
+    def trigger(self, args):
+        logger.info(f"trigger called: {args}")
+        command = args
+        try:
+            if command == "start_mcp_server":
+                threading.Thread(target=_start_server, daemon=True).start()
+            elif command == "stop_mcp_server":
+                threading.Thread(target=_stop_server, daemon=True).start()
+            elif command == "restart_mcp_server":
+                def restart():
+                    _stop_server()
+                    _start_server()
+                threading.Thread(target=restart, daemon=True).start()
+            elif command == "get_status":
+                logger.info(f"Server status: started={_server_started}")
+            else:
+                logger.warning(f"Unknown command: {command}")
+        except Exception as e:
+            logger.error(f"Error in trigger: {e}")
             logger.error(traceback.format_exc())
 
     def addStatusListener(self, listener, url):
