@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Start the MCP server automatically when LibreOffice opens its first window.
+     Disable by setting the environment variable LIBREOFFICE_MCP_NO_AUTOSTART=1. -->
+<oor:component-data xmlns:oor="http://openoffice.org/2001/registry"
+                    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                    oor:name="Jobs"
+                    oor:package="org.openoffice.Office">
+    <node oor:name="Jobs">
+        <node oor:name="MCPAutoStart" oor:op="replace">
+            <prop oor:name="Service">
+                <value>org.mcp.libreoffice.MCPAutoStart</value>
+            </prop>
+        </node>
+    </node>
+    <node oor:name="Events">
+        <node oor:name="onFirstVisibleTask" oor:op="fuse">
+            <node oor:name="JobList">
+                <node oor:name="MCPAutoStart" oor:op="replace"/>
+            </node>
+        </node>
+    </node>
+</oor:component-data>
