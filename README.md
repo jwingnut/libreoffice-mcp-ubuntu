@@ -39,6 +39,8 @@ FastMCP server providing 9 consolidated tools for document manipulation:
 LibreOffice extension that provides an HTTP API on `localhost:8765` for the MCP server to connect to.
 Its source lives in `extension/`; rebuild the `.oxt` with `./build_extension.sh`.
 
+Integration tests for all HTTP endpoints are in `tests/` (`make_test_doc.py`, `test_live_endpoints.py`); they need a running `soffice` with the extension installed.
+
 ## Requirements
 
 - LibreOffice **from the Ubuntu/Debian packages** (`apt`), plus Python scripting support:

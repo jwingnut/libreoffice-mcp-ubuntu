@@ -1,3 +1,16 @@
+Version 1.2.0
+
+- New: 22 HTTP endpoints that libreoffice_mcp_server.py already called but
+  the extension did not provide: document outline and paragraphs, cursor
+  navigation, selection (select/delete/replace), find and replace (skips
+  tracked deletions, reports track_changes_active) and Track Changes
+  (status, enable/disable, show/hide, list, accept/reject single or all).
+  Show/hide uses .uno:ShowTrackedChanges, since the ShowChanges document
+  property no longer reflects the view setting in current versions.
+- Fix: format_text_live rejected every Writer document and ignored the
+  {"formatting": {...}} payload sent by the MCP server; italic used an
+  invalid value.
+
 Version 1.1.0
 
 - Fix: menu commands (Start/Stop/Restart/Status) now work. LibreOffice

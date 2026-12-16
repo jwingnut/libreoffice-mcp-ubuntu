@@ -193,6 +193,48 @@ class LibreOfficeMCPServer:
             "handler": self.add_comment_live
         }
 
+        # Writer navigation, selection, search and Track Changes.
+        # Handlers live in uno_bridge.UNOBridge; parameter names match
+        # the calls in libreoffice_mcp_server.py.
+        def p(**props):
+            return {"type": "object", "properties": props,
+                    "required": [k for k, v in props.items() if "default" not in v]}
+        INT = lambda d: {"type": "integer", "description": d}
+        STR = lambda d: {"type": "string", "description": d}
+        b = self.uno_bridge
+        for name, desc, params, handler in [
+            ("get_document_outline_live", "Get headings with paragraph numbers and levels", p(), b.get_document_outline),
+            ("get_paragraph_live", "Get one paragraph (1-based)", p(n=INT("Paragraph number (1-based)")), b.get_paragraph),
+            ("get_paragraphs_range_live", "Get paragraphs start..end (1-based, inclusive)",
+             p(start=INT("First paragraph"), end=INT("Last paragraph")), b.get_paragraphs_range),
+            ("get_paragraph_count_live", "Get number of paragraphs", p(), b.get_paragraph_count),
+            ("goto_paragraph_live", "Move cursor to start of paragraph n", p(n=INT("Paragraph number (1-based)")), b.goto_paragraph),
+            ("goto_position_live", "Move cursor to character position", p(char_pos=INT("Character position (0-based)")), b.goto_position),
+            ("get_cursor_position_live", "Get cursor position and paragraph", p(), b.get_cursor_position),
+            ("get_context_around_cursor_live", "Get text around the cursor",
+             p(chars={"type": "integer", "description": "Characters before/after", "default": 100}), b.get_context_around_cursor),
+            ("select_paragraph_live", "Select paragraph n", p(n=INT("Paragraph number (1-based)")), b.select_paragraph),
+            ("select_text_range_live", "Select character range [start, end)",
+             p(start=INT("Start position (0-based)"), end=INT("End position (exclusive)")), b.select_text_range),
+            ("delete_selection_live", "Delete the current selection", p(), b.delete_selection),
+            ("replace_selection_live", "Replace the current selection", p(text=STR("Replacement text")), b.replace_selection),
+            ("find_text_live", "Find all occurrences (skips tracked deletions)", p(query=STR("Text to find")), b.find_text),
+            ("find_and_replace_live", "Replace first occurrence (skips tracked deletions)",
+             p(old=STR("Text to find"), new=STR("Replacement")), b.find_and_replace),
+            ("find_and_replace_all_live", "Replace all occurrences (skips tracked deletions)",
+             p(old=STR("Text to find"), new=STR("Replacement")), b.find_and_replace_all),
+            ("get_track_changes_status_live", "Get recording/showing status and pending count", p(), b.get_track_changes_status),
+            ("set_track_changes_live", "Enable or disable Track Changes recording",
+             p(enabled={"type": "boolean", "description": "Record changes"},
+               show={"type": "boolean", "description": "Show changes", "default": True}), b.set_track_changes),
+            ("get_tracked_changes_live", "List all tracked changes", p(), b.get_tracked_changes),
+            ("accept_tracked_change_live", "Accept tracked change by index (0-based)", p(index=INT("Change index (0-based)")), b.accept_tracked_change),
+            ("reject_tracked_change_live", "Reject tracked change by index (0-based)", p(index=INT("Change index (0-based)")), b.reject_tracked_change),
+            ("accept_all_changes_live", "Accept all tracked changes", p(), b.accept_all_changes),
+            ("reject_all_changes_live", "Reject all tracked changes", p(), b.reject_all_changes),
+        ]:
+            self.tools[name] = {"description": desc, "parameters": params, "handler": handler}
+
         logger.info(f"Registered {len(self.tools)} MCP tools")
     
     async def execute_tool(self, tool_name: str, parameters: Dict[str, Any]) -> Dict[str, Any]:
@@ -271,9 +313,13 @@ class LibreOfficeMCPServer:
         else:
             return {"success": True, "document_info": doc_info}
     
-    def format_text_live(self, **formatting) -> Dict[str, Any]:
-        """Apply formatting to selected text"""
-        return self.uno_bridge.format_text(formatting)
+    def format_text_live(self, formatting: Optional[Dict[str, Any]] = None, **kwargs) -> Dict[str, Any]:
+        """Apply formatting to selected text.
+
+        Accepts {"formatting": {...}} (as sent by libreoffice_mcp_server.py)
+        as well as the options as top-level parameters.
+        """
+        return self.uno_bridge.format_text({**(formatting or {}), **kwargs})
     
     def save_document_live(self, file_path: Optional[str] = None) -> Dict[str, Any]:
         """Save the currently active document"""
