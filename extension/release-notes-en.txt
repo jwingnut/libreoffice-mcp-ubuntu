@@ -1,0 +1,53 @@
+Version 1.2.0
+
+- New: 22 HTTP endpoints that libreoffice_mcp_server.py already called but
+  the extension did not provide: document outline and paragraphs, cursor
+  navigation, selection (select/delete/replace), find and replace (skips
+  tracked deletions, reports track_changes_active) and Track Changes
+  (status, enable/disable, show/hide, list, accept/reject single or all).
+  Show/hide uses .uno:ShowTrackedChanges, since the ShowChanges document
+  property no longer reflects the view setting in current versions.
+- Fix: format_text_live rejected every Writer document and ignored the
+  {"formatting": {...}} payload sent by the MCP server; italic used an
+  invalid value.
+
+Version 1.1.0
+
+- Fix: menu commands (Start/Stop/Restart/Status) now work. LibreOffice
+  calls XJobExecutor.trigger() for service: URLs, which was missing.
+- Security: HTTP API binds to localhost only (was: all interfaces) and
+  no longer sends CORS headers.
+- Fix: Stop -> Start no longer fails with "Address already in use".
+- New: server starts automatically when LibreOffice opens. Set
+  LIBREOFFICE_MCP_NO_AUTOSTART=1 to disable.
+- New: "Show Server Status" opens a dialog instead of only logging.
+
+Version 1.0.0 - Initial Release
+
+- Embedded MCP server functionality within LibreOffice
+- Real-time document manipulation capabilities
+- HTTP API for external AI assistant connections
+- Support for Writer, Calc, and Impress documents
+- Direct UNO API integration for optimal performance
+- Compatible with Claude Desktop and other MCP clients
+
+Breaking Changes:
+- This is the initial release, no breaking changes
+
+New Features:
+- create_document_live: Create documents directly in LibreOffice
+- insert_text_live: Insert text into active documents
+- get_document_info_live: Get real-time document information
+- format_text_live: Apply formatting to selected text
+- save_document_live: Save active documents
+- export_document_live: Export documents to various formats
+
+Bug Fixes:
+- N/A (initial release)
+
+Known Issues:
+- Extension requires LibreOffice 7.0 or higher
+- HTTP server starts automatically on localhost:8765
+
+For support and documentation, visit:
+https://github.com/yourusername/mcp-libre
